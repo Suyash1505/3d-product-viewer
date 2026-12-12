@@ -1,5 +1,3 @@
-
-import { useCallback, useRef, useState } from "react";
 import {
   RotateCcw,
   ZoomIn,
@@ -10,13 +8,29 @@ import {
 
 import ModelViewer from "./ModelViewer";
 import SettingsPanel from "./SettingsPanel";
+import { useCallback, useEffect, useRef, useState } from "react";
+
 
 function ViewerWorkspace() {
+
+  const [modelUrl, setModelUrl] = useState(null);
+  const [modelName, setModelName] = useState("Sample GLB Model");
+  const [uploadError, setUploadError] = useState("");
+  const fileInputRef = useRef(null);
+
   const [controls, setControls] = useState(null);
   const [backgroundColor, setBackgroundColor] = useState("#f8fafc");
   const [wireframe, setWireframe] = useState(false);
 
   const viewerContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (!modelUrl) return;
+
+    return () => {
+      URL.revokeObjectURL(modelUrl);
+    };
+  }, [modelUrl]);
 
   const handleControlsReady = useCallback((instance) => {
     setControls(instance);
@@ -76,6 +90,39 @@ function ViewerWorkspace() {
     }
   };
 
+  const handleModelUpload = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".glb")) {
+      setUploadError("Please select a valid .glb file.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size === 0) {
+      setUploadError("The selected file is empty.");
+      event.target.value = "";
+      return;
+    }
+
+    const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+
+    if (file.size > MAX_FILE_SIZE) {
+      setUploadError("File size must be less than 50 MB.");
+      event.target.value = "";
+      return;
+    }
+    
+    const newModelUrl = URL.createObjectURL(file);
+
+    setModelUrl(newModelUrl);
+    setModelName(file.name);
+    setUploadError("");
+
+    event.target.value = "";
+  };
   return (
     <div className="flex min-h-0 flex-1 bg-slate-100 p-6">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -90,11 +137,30 @@ function ViewerWorkspace() {
             </p>
           </div>
 
-          <button className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700">
-            <Upload size={17} />
-            Upload Model
-          </button>
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".glb,model/gltf-binary"
+              onChange={handleModelUpload}
+              className="hidden"
+            />
+
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+            >
+              <Upload size={17} />
+              Upload Model
+            </button>
+          </>
         </div>
+
+        {uploadError && (
+          <p className="border-b border-red-200 bg-red-50 px-5 py-2 text-sm text-red-600">
+            {uploadError}
+          </p>
+        )}
 
         {/* Viewer */}
         <div
@@ -107,7 +173,7 @@ function ViewerWorkspace() {
                 Untitled Model
               </p>
               <p className="text-xs text-slate-400">
-                Sample GLB Model
+                {modelName}
               </p>
             </div>
 
@@ -154,6 +220,7 @@ function ViewerWorkspace() {
               onControlsReady={handleControlsReady}
               backgroundColor={backgroundColor}
               wireframe={wireframe}
+              modelUrl={modelUrl || undefined}
             />
           </div>
 
