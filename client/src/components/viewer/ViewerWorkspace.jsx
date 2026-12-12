@@ -1,12 +1,14 @@
 
-import { 
-  RotateCcw, 
-  ZoomIn, 
-  ZoomOut, 
-  Maximize, 
+import {
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
+  Maximize,
   Box,
   Upload
 } from "lucide-react";
+
+import ModelViewer from "./ModelViewer";
 
 function ViewerWorkspace() {
   return (
@@ -58,20 +60,9 @@ function ViewerWorkspace() {
         </div>
 
         {/* 3D Canvas Placeholder */}
-        <div className="flex flex-1 items-center justify-center bg-slate-50">
-          <div className="text-center">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-              <Box size={42} strokeWidth={1.5} />
-            </div>
-
-            <h3 className="mt-5 text-lg font-semibold text-slate-800">
-              Your 3D workspace is ready
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Upload a GLB or GLTF model to start viewing it.
-            </p>
-          </div>
+        {/* 3D Canvas */}
+        <div className="relative flex-1 bg-slate-50">
+          <ModelViewer />
         </div>
 
         {/* Viewer Footer */}
