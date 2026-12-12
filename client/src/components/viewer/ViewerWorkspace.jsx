@@ -9,7 +9,8 @@ import {
 import ModelViewer from "./ModelViewer";
 import SettingsPanel from "./SettingsPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
-
+import { uploadModel as uploadModelToServer } from "../../services/modelService";
+import { getAllModels } from "../../services/modelService";
 
 function ViewerWorkspace() {
 
@@ -21,8 +22,29 @@ function ViewerWorkspace() {
   const [controls, setControls] = useState(null);
   const [backgroundColor, setBackgroundColor] = useState("#f8fafc");
   const [wireframe, setWireframe] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const viewerContainerRef = useRef(null);
+
+  useEffect(() => {
+    const loadLatestModel = async () => {
+      try {
+        const models = await getAllModels();
+
+        if (models.length > 0) {
+          const latestModel = models[0];
+
+          setModelUrl(latestModel.fileUrl);
+          setModelName(latestModel.originalName);
+        }
+      } catch (error) {
+        console.error("Failed to load uploaded models:", error);
+        setUploadError("Could not load your previously uploaded model.");
+      }
+    };
+
+    loadLatestModel();
+  }, []);
 
   useEffect(() => {
     if (!modelUrl) return;
@@ -90,39 +112,51 @@ function ViewerWorkspace() {
     }
   };
 
-  const handleModelUpload = (event) => {
-    const file = event.target.files?.[0];
+ const handleModelUpload = async (event) => {
+  const file = event.target.files?.[0];
 
-    if (!file) return;
+  if (!file) return;
 
-    if (!file.name.toLowerCase().endsWith(".glb")) {
-      setUploadError("Please select a valid .glb file.");
-      event.target.value = "";
-      return;
-    }
+  if (!file.name.toLowerCase().endsWith(".glb")) {
+    setUploadError("Please select a valid .glb file.");
+    event.target.value = "";
+    return;
+  }
 
-    if (file.size === 0) {
-      setUploadError("The selected file is empty.");
-      event.target.value = "";
-      return;
-    }
+  if (file.size === 0) {
+    setUploadError("The selected file is empty.");
+    event.target.value = "";
+    return;
+  }
 
-    const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+  const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
-    if (file.size > MAX_FILE_SIZE) {
-      setUploadError("File size must be less than 50 MB.");
-      event.target.value = "";
-      return;
-    }
-    
-    const newModelUrl = URL.createObjectURL(file);
+  if (file.size > MAX_FILE_SIZE) {
+    setUploadError("File size must be less than 50 MB.");
+    event.target.value = "";
+    return;
+  }
 
-    setModelUrl(newModelUrl);
-    setModelName(file.name);
+  try {
+    setIsUploading(true);
     setUploadError("");
 
+    // Upload model to Express backend
+    const uploadedModel = await uploadModelToServer(file);
+
+    // Load the model using the backend URL
+    setModelUrl(uploadedModel.fileUrl);
+    setModelName(uploadedModel.originalName);
+
+  } catch (error) {
+    console.error("Model Upload Error:", error);
+    setUploadError(error.message || "Failed to upload model.");
+
+  } finally {
+    setIsUploading(false);
     event.target.value = "";
-  };
+  }
+};
   return (
     <div className="flex min-h-0 flex-1 bg-slate-100 p-6">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -148,10 +182,11 @@ function ViewerWorkspace() {
 
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+              disabled={isUploading}
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Upload size={17} />
-              Upload Model
+              {isUploading ? "Uploading..." : "Upload Model"}
             </button>
           </>
         </div>
