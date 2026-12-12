@@ -11,7 +11,11 @@ import {
 const router = express.Router();
 
 // Upload a new 3D model
-router.post("/", upload.single("model"), uploadModel);
+router.post(
+  "/",
+  upload.any(),
+  uploadModel
+);
 
 // Fetch all uploaded models
 router.get("/", getAllModels);

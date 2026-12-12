@@ -1,6 +1,41 @@
 
 import mongoose from "mongoose";
 
+const assetSchema = new mongoose.Schema(
+  {
+    originalName: {
+      type: String,
+      required: true,
+    },
+
+    fileName: {
+      type: String,
+      required: true,
+    },
+
+    relativePath: {
+      type: String,
+      required: true,
+    },
+
+    fileUrl: {
+      type: String,
+      required: true,
+    },
+
+    mimeType: {
+      type: String,
+      required: true,
+    },
+
+    fileSize: {
+      type: Number,
+      required: true,
+    },
+  },
+  { _id: false }
+);
+
 const uploadedModelSchema = new mongoose.Schema(
   {
     originalName: {
@@ -35,6 +70,16 @@ const uploadedModelSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 1,
+    },
+
+    assets: {
+      type: [assetSchema],
+      default: [],
+    },
+
+    storageDirectory: {
+      type: String,
+      default: null,
     },
   },
   {

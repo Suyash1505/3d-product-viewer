@@ -14,9 +14,15 @@ export const getAllModels = async () => {
 };
 
 // Upload a new 3D model
-export const uploadModel = async (file) => {
+
+export const uploadModel = async (files) => {
   const formData = new FormData();
-  formData.append("model", file);
+
+  Array.from(files).forEach((file) => {
+    const relativePath = file.webkitRelativePath || file.name;
+
+    formData.append("models", file, relativePath);
+  });
 
   const response = await fetch(`${API_BASE_URL}/api/models`, {
     method: "POST",
@@ -31,6 +37,7 @@ export const uploadModel = async (file) => {
 
   return result.data;
 };
+
 
 // Delete an uploaded model
 export const deleteModel = async (modelId) => {

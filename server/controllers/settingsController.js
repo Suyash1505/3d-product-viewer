@@ -78,7 +78,7 @@ export const saveSettings = async (req, res) => {
       { workspaceId: "default" },
       { $set: updateData },
       {
-        new: true,
+        returnDocument: "after",
         upsert: true,
         runValidators: true,
         setDefaultsOnInsert: true,

@@ -20,7 +20,9 @@ function ViewerWorkspace() {
   const [modelUrl, setModelUrl] = useState(null);
   const [modelName, setModelName] = useState("Sample GLB Model");
   const [uploadError, setUploadError] = useState("");
+  
   const fileInputRef = useRef(null);
+  const folderInputRef = useRef(null);
 
   const [libraryRefreshKey, setLibraryRefreshKey] = useState(0);
   const [controls, setControls] = useState(null);
@@ -161,39 +163,62 @@ function ViewerWorkspace() {
     }
   };
 
- const handleModelUpload = async (event) => {
-  const file = event.target.files?.[0];
 
-  if (!file) return;
+const handleModelUpload = async (event) => {
+  const selectedFiles = Array.from(event.target.files || []);
 
-  if (!file.name.toLowerCase().endsWith(".glb")) {
-    setUploadError("Please select a valid .glb file.");
-    event.target.value = "";
-    return;
-  }
-
-  if (file.size === 0) {
-    setUploadError("The selected file is empty.");
-    event.target.value = "";
-    return;
-  }
+  if (selectedFiles.length === 0) return;
 
   const MAX_FILE_SIZE = 50 * 1024 * 1024;
-
-  if (file.size > MAX_FILE_SIZE) {
-    setUploadError("File size must be less than 50 MB.");
-    event.target.value = "";
-    return;
-  }
+  const MAX_TOTAL_SIZE = 200 * 1024 * 1024;
 
   try {
+    const mainFile = selectedFiles.find((file) => {
+      const name = file.name.toLowerCase();
+      return name.endsWith(".glb") || name.endsWith(".gltf");
+    });
+
+    if (!mainFile) {
+      throw new Error("Please select a GLB file or a GLTF folder containing a .gltf file.");
+    }
+
+    if (selectedFiles.filter((file) => {
+      const name = file.name.toLowerCase();
+      return name.endsWith(".glb") || name.endsWith(".gltf");
+    }).length !== 1) {
+      throw new Error("Please select exactly one main 3D model file.");
+    }
+
+    if (selectedFiles.some((file) => file.size === 0)) {
+      throw new Error("One or more selected files are empty.");
+    }
+
+    if (selectedFiles.some((file) => file.size > MAX_FILE_SIZE)) {
+      throw new Error("Each file must be smaller than 50 MB.");
+    }
+
+    const totalSize = selectedFiles.reduce(
+      (total, file) => total + file.size,
+      0
+    );
+
+    if (totalSize > MAX_TOTAL_SIZE) {
+      throw new Error("Total upload size must be less than 200 MB.");
+    }
+
+    // GLTF uploads must preserve their relative folder paths.
+    if (
+      mainFile.name.toLowerCase().endsWith(".gltf") &&
+      selectedFiles.some((file) => !file.webkitRelativePath)
+    ) {
+      throw new Error("Please select the complete GLTF folder.");
+    }
+
     setIsUploading(true);
     setUploadError("");
 
-    // Upload model to Express backend
-    const uploadedModel = await uploadModelToServer(file);
+    const uploadedModel = await uploadModelToServer(selectedFiles);
 
-    // Load the model using the backend URL
     setModelUrl(uploadedModel.fileUrl);
     setModelName(uploadedModel.originalName);
     setLibraryRefreshKey((previous) => previous + 1);
@@ -207,6 +232,7 @@ function ViewerWorkspace() {
     event.target.value = "";
   }
 };
+
   return (
     <div className="flex min-h-0 flex-1 bg-slate-100 p-6">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -230,14 +256,34 @@ function ViewerWorkspace() {
               className="hidden"
             />
 
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-              className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Upload size={17} />
-              {isUploading ? "Uploading..." : "Upload Model"}
-            </button>
+            <input
+              ref={folderInputRef}
+              type="file"
+              webkitdirectory=""
+              directory=""
+              onChange={handleModelUpload}
+              className="hidden"
+            />
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-60"
+              >
+                <Upload size={17} />
+                {isUploading ? "Uploading..." : "Upload GLB"}
+              </button>
+
+              <button
+                onClick={() => folderInputRef.current?.click()}
+                disabled={isUploading}
+                className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                <Upload size={17} />
+                Upload GLTF Folder
+              </button>
+            </div>
           </>
         </div>
 
