@@ -4,7 +4,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
-
+import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -28,6 +28,48 @@ app.get("/", (req, res) => {
     success: true,
     message: "3D Product Viewer API is running!",
   });
+});
+
+// Centralized Error Handling Middleware
+app.use((err, req, res, next) => {
+  console.error("API Error:", err);
+
+  // Handle Multer errors
+  if (err instanceof multer.MulterError) {
+    let message = "File upload failed.";
+
+    switch (err.code) {
+      case "LIMIT_FILE_SIZE":
+        message = "File size exceeds the maximum allowed limit of 50 MB.";
+        break;
+
+      case "LIMIT_FILE_COUNT":
+        message = "Too many files uploaded. Maximum allowed is 100.";
+        break;
+
+      case "LIMIT_UNEXPECTED_FILE":
+        message = "Unexpected file field in upload request.";
+        break;
+
+      default:
+        message = err.message;
+    }
+
+    return res.status(400).json({
+      success: false,
+      message,
+    });
+  }
+
+  // Handle custom file validation errors
+  if (err) {
+    return res.status(400).json({
+      success: false,
+      message: err.message || "Something went wrong.",
+    });
+  }
+
+  next();
 });
 
 const PORT = process.env.PORT || 5001;
