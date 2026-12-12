@@ -5,6 +5,7 @@ import {
   Maximize,
   Upload,
 } from "lucide-react";
+import ModelLibrary from "./ModelLibrary";
 
 import ModelViewer from "./ModelViewer";
 import SettingsPanel from "./SettingsPanel";
@@ -19,6 +20,7 @@ function ViewerWorkspace() {
   const [uploadError, setUploadError] = useState("");
   const fileInputRef = useRef(null);
 
+  const [libraryRefreshKey, setLibraryRefreshKey] = useState(0);
   const [controls, setControls] = useState(null);
   const [backgroundColor, setBackgroundColor] = useState("#f8fafc");
   const [wireframe, setWireframe] = useState(false);
@@ -53,6 +55,19 @@ function ViewerWorkspace() {
       URL.revokeObjectURL(modelUrl);
     };
   }, [modelUrl]);
+
+  const handleSelectModel = (model) => {
+    setModelUrl(model.fileUrl);
+    setModelName(model.originalName);
+    setUploadError("");
+  };
+
+  const handleModelDeleted = (deletedModel) => {
+    if (modelUrl === deletedModel.fileUrl) {
+      setModelUrl(null);
+      setModelName("Sample GLB Model");
+    }
+  };
 
   const handleControlsReady = useCallback((instance) => {
     setControls(instance);
@@ -147,6 +162,7 @@ function ViewerWorkspace() {
     // Load the model using the backend URL
     setModelUrl(uploadedModel.fileUrl);
     setModelName(uploadedModel.originalName);
+    setLibraryRefreshKey((previous) => previous + 1);
 
   } catch (error) {
     console.error("Model Upload Error:", error);
@@ -196,6 +212,13 @@ function ViewerWorkspace() {
             {uploadError}
           </p>
         )}
+
+        <ModelLibrary
+          onSelectModel={handleSelectModel}
+          selectedModelUrl={modelUrl}
+          onModelDeleted={handleModelDeleted}
+          refreshKey={libraryRefreshKey}
+        />
 
         {/* Viewer */}
         <div
