@@ -18,6 +18,8 @@ router.get("/", getAllModels);
 
 // Fetch one model by ID
 router.get("/:id", getModelById);
+
 // Delete an uploaded model
 router.delete("/:id", deleteModel);
+
 export default router;
