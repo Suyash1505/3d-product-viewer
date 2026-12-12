@@ -6,12 +6,14 @@ import {
   Upload,
 } from "lucide-react";
 import ModelLibrary from "./ModelLibrary";
+import { saveViewerSettings } from "../../services/settingsService";
 
 import ModelViewer from "./ModelViewer";
 import SettingsPanel from "./SettingsPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadModel as uploadModelToServer } from "../../services/modelService";
 import { getAllModels } from "../../services/modelService";
+import { getViewerSettings } from "../../services/settingsService";
 
 function ViewerWorkspace() {
 
@@ -22,11 +24,43 @@ function ViewerWorkspace() {
 
   const [libraryRefreshKey, setLibraryRefreshKey] = useState(0);
   const [controls, setControls] = useState(null);
-  const [backgroundColor, setBackgroundColor] = useState("#f8fafc");
+  const [backgroundColor, setBackgroundColor] = useState("#d7c9c6");
   const [wireframe, setWireframe] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
   const viewerContainerRef = useRef(null);
+
+  useEffect(() => {
+    const saveSettings = async () => {
+      try {
+        await saveViewerSettings({
+          backgroundColor,
+          wireframe,
+        });
+      } catch (error) {
+        console.error("Failed to save viewer settings:", error);
+      }
+    };
+
+    saveSettings();
+  }, [backgroundColor, wireframe]);
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const settings = await getViewerSettings();
+
+        if (settings) {
+          setBackgroundColor(settings.backgroundColor);
+          setWireframe(settings.wireframe);
+        }
+      } catch (error) {
+        console.error("Failed to load viewer settings:", error);
+      }
+    };
+
+    loadSettings();
+  }, []);
 
   useEffect(() => {
     const loadLatestModel = async () => {
