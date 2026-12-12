@@ -1,5 +1,5 @@
 
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
 import {
   Center,
@@ -11,8 +11,35 @@ import {
 const MODEL_URL =
   "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb";
 
-function ProductModel() {
+function ProductModel({ wireframe }) {
   const { scene } = useGLTF(MODEL_URL);
+
+  useEffect(() => {
+    const originalMaterials = [];
+
+    scene.traverse((object) => {
+      if (!object.isMesh || !object.material) return;
+
+      const materials = Array.isArray(object.material)
+        ? object.material
+        : [object.material];
+
+      materials.forEach((material) => {
+        originalMaterials.push({
+          material,
+          wireframe: material.wireframe,
+        });
+
+        material.wireframe = wireframe;
+      });
+    });
+
+    return () => {
+      originalMaterials.forEach(({ material, wireframe }) => {
+        material.wireframe = wireframe;
+      });
+    };
+  }, [scene, wireframe]);
 
   return (
     <Center>
@@ -31,7 +58,11 @@ function Loader() {
   );
 }
 
-function ModelViewer({ onControlsReady }) {
+function ModelViewer({
+  onControlsReady,
+  backgroundColor,
+  wireframe,
+}) {
   return (
     <Canvas
       shadows
@@ -40,6 +71,8 @@ function ModelViewer({ onControlsReady }) {
         fov: 45,
       }}
     >
+      <color attach="background" args={[backgroundColor]} />
+
       <ambientLight intensity={1.2} />
 
       <directionalLight
@@ -49,7 +82,7 @@ function ModelViewer({ onControlsReady }) {
       />
 
       <Suspense fallback={<Loader />}>
-        <ProductModel />
+        <ProductModel wireframe={wireframe} />
       </Suspense>
 
       <OrbitControls
