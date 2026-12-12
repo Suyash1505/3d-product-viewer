@@ -11,7 +11,6 @@ import {
 const MODEL_URL =
   "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb";
 
-// Loads the GLB model
 function ProductModel() {
   const { scene } = useGLTF(MODEL_URL);
 
@@ -22,7 +21,6 @@ function ProductModel() {
   );
 }
 
-// Displays while the model is loading
 function Loader() {
   return (
     <Html center>
@@ -33,7 +31,7 @@ function Loader() {
   );
 }
 
-function ModelViewer() {
+function ModelViewer({ onControlsReady }) {
   return (
     <Canvas
       shadows
@@ -42,7 +40,6 @@ function ModelViewer() {
         fov: 45,
       }}
     >
-      {/* Lighting */}
       <ambientLight intensity={1.2} />
 
       <directionalLight
@@ -51,13 +48,12 @@ function ModelViewer() {
         castShadow
       />
 
-      {/* 3D Model */}
       <Suspense fallback={<Loader />}>
         <ProductModel />
       </Suspense>
 
-      {/* Camera Controls */}
       <OrbitControls
+        ref={onControlsReady}
         makeDefault
         enableDamping
         dampingFactor={0.05}

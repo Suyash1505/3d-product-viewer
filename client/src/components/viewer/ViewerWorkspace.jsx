@@ -1,19 +1,88 @@
 
+import { useCallback, useRef, useState } from "react";
 import {
   RotateCcw,
   ZoomIn,
   ZoomOut,
   Maximize,
-  Box,
-  Upload
+  Upload,
 } from "lucide-react";
 
 import ModelViewer from "./ModelViewer";
 
 function ViewerWorkspace() {
+  const [controls, setControls] = useState(null);
+  const viewerContainerRef = useRef(null);
+
+  const handleControlsReady = useCallback((instance) => {
+    setControls(instance);
+  }, []);
+
+  const handleReset = () => {
+    if (!controls) return;
+
+    controls.object.position.set(4, 3, 6);
+    controls.target.set(0, 0, 0);
+
+    controls.update();
+  };
+
+  const handleZoomIn = () => {
+    if (!controls) return;
+
+    const camera = controls.object;
+    const direction = camera.position.clone().sub(controls.target);
+
+    const currentDistance = direction.length();
+    const nextDistance = Math.max(
+      controls.minDistance,
+      currentDistance / 1.2
+    );
+
+    direction.setLength(nextDistance);
+
+    camera.position.copy(controls.target).add(direction);
+
+    controls.update();
+  };
+
+  const handleZoomOut = () => {
+    if (!controls) return;
+
+    const camera = controls.object;
+    const direction = camera.position.clone().sub(controls.target);
+
+    const currentDistance = direction.length();
+    const nextDistance = Math.min(
+      controls.maxDistance,
+      currentDistance * 1.2
+    );
+
+    direction.setLength(nextDistance);
+
+    camera.position.copy(controls.target).add(direction);
+
+    controls.update();
+  };
+
+  const handleFullscreen = async () => {
+    const container = viewerContainerRef.current;
+
+    if (!container) return;
+
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await container.requestFullscreen();
+      }
+    } catch (error) {
+      console.error("Fullscreen error:", error);
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-slate-100 p-6">
-      {/* Viewer Header */}
       <div className="mb-5 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
@@ -30,39 +99,62 @@ function ViewerWorkspace() {
         </button>
       </div>
 
-      {/* Viewer Container */}
-      <div className="relative flex min-h-[450px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        {/* Toolbar */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+      <div
+        ref={viewerContainerRef}
+        className="relative flex min-h-[450px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+      >
+        {/* Viewer Header and Toolbar */}
+        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3">
           <div>
             <p className="text-sm font-medium text-slate-800">
               Untitled Model
             </p>
             <p className="text-xs text-slate-400">
-              No model loaded
+              Sample GLB Model
             </p>
           </div>
 
           <div className="flex items-center gap-1">
-            <button title="Rotate" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+            <button
+              title="Reset camera"
+              onClick={handleReset}
+              disabled={!controls}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+            >
               <RotateCcw size={18} />
             </button>
-            <button title="Zoom in" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+
+            <button
+              title="Zoom in"
+              onClick={handleZoomIn}
+              disabled={!controls}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+            >
               <ZoomIn size={18} />
             </button>
-            <button title="Zoom out" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+
+            <button
+              title="Zoom out"
+              onClick={handleZoomOut}
+              disabled={!controls}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+            >
               <ZoomOut size={18} />
             </button>
-            <button title="Fullscreen" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+
+            <button
+              title="Toggle fullscreen"
+              onClick={handleFullscreen}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+            >
               <Maximize size={18} />
             </button>
           </div>
         </div>
 
-        {/* 3D Canvas Placeholder */}
-        {/* 3D Canvas */}
-        <div className="relative flex-1 bg-slate-50">
-          <ModelViewer />
+        {/* 3D Viewer */}
+        <div className="relative min-h-0 flex-1 bg-slate-50">
+          <ModelViewer onControlsReady={handleControlsReady} />
         </div>
 
         {/* Viewer Footer */}
