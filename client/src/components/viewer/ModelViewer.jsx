@@ -8,11 +8,14 @@ import {
   useGLTF,
 } from "@react-three/drei";
 
-const MODEL_URL =
+const DEFAULT_MODEL_URL =
   "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb";
 
-function ProductModel({ wireframe }) {
-  const { scene } = useGLTF(MODEL_URL);
+function ProductModel({
+  modelUrl = DEFAULT_MODEL_URL,
+  wireframe,
+}) {
+  const { scene } = useGLTF(modelUrl);
 
   useEffect(() => {
     const originalMaterials = [];
@@ -27,7 +30,7 @@ function ProductModel({ wireframe }) {
       materials.forEach((material) => {
         originalMaterials.push({
           material,
-          wireframe: material.wireframe,
+          originalWireframe: material.wireframe,
         });
 
         material.wireframe = wireframe;
@@ -35,9 +38,11 @@ function ProductModel({ wireframe }) {
     });
 
     return () => {
-      originalMaterials.forEach(({ material, wireframe }) => {
-        material.wireframe = wireframe;
-      });
+      originalMaterials.forEach(
+        ({ material, originalWireframe }) => {
+          material.wireframe = originalWireframe;
+        }
+      );
     };
   }, [scene, wireframe]);
 
@@ -62,6 +67,7 @@ function ModelViewer({
   onControlsReady,
   backgroundColor,
   wireframe,
+  modelUrl,
 }) {
   return (
     <Canvas
@@ -82,7 +88,10 @@ function ModelViewer({
       />
 
       <Suspense fallback={<Loader />}>
-        <ProductModel wireframe={wireframe} />
+        <ProductModel
+          modelUrl={modelUrl}
+          wireframe={wireframe}
+        />
       </Suspense>
 
       <OrbitControls
