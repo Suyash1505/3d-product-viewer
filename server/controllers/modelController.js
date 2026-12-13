@@ -50,6 +50,10 @@ export const uploadModel = async (req, res) => {
 
         await fs.mkdir(modelDirectory, { recursive: true });
 
+        const protocol = req.get("x-forwarded-proto") || req.protocol;
+        const host = req.get("host");
+        const baseUrl = `${protocol}://${host}`;
+
         // Move uploaded files into the model directory
         const assets = [];
 
@@ -70,11 +74,9 @@ export const uploadModel = async (req, res) => {
                 .map((segment) => encodeURIComponent(segment))
                 .join("/");
 
-            const protocol = req.get("x-forwarded-proto") || req.protocol;
 
-            const fileUrl =
-                `${protocol}://${req.get("host")}` +
-                `/uploads/${storageDirectory}/${encodedPath}`;
+            const fileUrl = `${baseUrl}/uploads/${storageDirectory}/${encodedPath}`;
+
             if (file !== mainFile) {
                 assets.push({
                     originalName,
@@ -94,11 +96,8 @@ export const uploadModel = async (req, res) => {
             .map((segment) => encodeURIComponent(segment))
             .join("/");
 
-        protocol = req.get("x-forwarded-proto") || req.protocol;
 
-        const mainFileUrl =
-            `${protocol}://${req.get("host")}` +
-            `/uploads/${storageDirectory}/${encodedMainPath}`;
+        const mainFileUrl = `${baseUrl}/uploads/${storageDirectory}/${encodedMainPath}`;
 
         const totalFileSize = uploadedFiles.reduce(
             (total, file) => total + file.size,
