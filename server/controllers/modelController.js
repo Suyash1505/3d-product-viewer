@@ -70,10 +70,11 @@ export const uploadModel = async (req, res) => {
                 .map((segment) => encodeURIComponent(segment))
                 .join("/");
 
-            const fileUrl =
-                `${req.protocol}://${req.get("host")}` +
-                `/uploads/${storageDirectory}/${encodedPath}`;
+            const protocol = req.get("x-forwarded-proto") || req.protocol;
 
+            const fileUrl =
+                `${protocol}://${req.get("host")}` +
+                `/uploads/${storageDirectory}/${encodedPath}`;
             if (file !== mainFile) {
                 assets.push({
                     originalName,
@@ -93,8 +94,10 @@ export const uploadModel = async (req, res) => {
             .map((segment) => encodeURIComponent(segment))
             .join("/");
 
+        protocol = req.get("x-forwarded-proto") || req.protocol;
+
         const mainFileUrl =
-            `${req.protocol}://${req.get("host")}` +
+            `${protocol}://${req.get("host")}` +
             `/uploads/${storageDirectory}/${encodedMainPath}`;
 
         const totalFileSize = uploadedFiles.reduce(

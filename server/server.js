@@ -17,6 +17,9 @@ dotenv.config();
 
 const app = express();
 
+// Trust Render's reverse proxy to detect HTTPS
+app.set("trust proxy", 1);
+
 app.use(cors());
 app.use(express.json());
 app.use("/api/settings", settingsRoutes);
